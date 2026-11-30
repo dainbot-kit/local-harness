@@ -1,0 +1,11 @@
+{
+  "id": "inbox-folder",
+  "version": "1.0.0",
+  "kind": "python",
+  "entry": "adapter.py",
+  "provides": ["request-source"],
+  "description": "Request source: drop a JSON file {\"goal\": ..., \"primitive\": ...} into ~/LocalHarness/requests/inbox and it becomes a READY request in state. (A Shortcuts action can write such a file.)",
+  "subscribes": ["tick", "core.started"],
+  "writes": ["requests.*", "notifications"],
+  "config": {"dir": "${HARNESS_HOME}/requests/inbox"}
+}

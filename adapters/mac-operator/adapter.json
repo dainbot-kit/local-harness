@@ -1,0 +1,17 @@
+{
+  "id": "mac-operator",
+  "version": "1.0.0",
+  "kind": "exec",
+  "entry": ["run.sh"],
+  "provides": ["tools:mac"],
+  "description": "Operates the Mac for tool_calls on server 'mac'. Method order: Accessibility (AXUIElement) -> AppleScript/JXA -> Shortcuts CLI -> ScreenCaptureKit + Vision OCR + CGEvent. Records attempts + method_used per call. Anything except read_ui needs status 'approved' in state. Runs inside the signed 'Local Harness Operator.app' so Accessibility / Screen Recording permissions belong to that app.",
+  "subscribes": ["core.started", "tool_calls.*.status"],
+  "writes": ["mcp.mac", "tool_calls.*"],
+  "config": {
+    "methods": ["accessibility", "applescript", "shortcuts", "ocr_cgevent"],
+    "enabled_actions": ["read_ui", "press", "set_value", "type", "open_app", "run_shortcut"],
+    "shortcut_fallbacks": {},
+    "app_bundle": "${HOME}/Applications/Local Harness Operator.app",
+    "binary_fallback": "${HARNESS_HOME}/bin/mac-operator-adapter"
+  }
+}

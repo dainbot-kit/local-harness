@@ -1,0 +1,26 @@
+{
+  "id": "ollama",
+  "version": "1.0.0",
+  "kind": "python",
+  "entry": "adapter.py",
+  "provides": [
+    "model"
+  ],
+  "description": "Model provider for any OpenAI-compatible local server: Ollama (default), LM Studio, mlx_lm.server. Answers llm_calls.",
+  "subscribes": [
+    "core.started",
+    "tick",
+    "llm_calls.*.status"
+  ],
+  "writes": [
+    "llm_calls.*",
+    "models.*"
+  ],
+  "config": {
+    "base_url": "${LLM_BASE_URL:-http://127.0.0.1:11434/v1}",
+    "api_key": "${LLM_API_KEY:-ollama}",
+    "model": "${LLM_MODEL:-qwen3.8:27b}",
+    "num_ctx": 32768,
+    "health_every_s": 60
+  }
+}

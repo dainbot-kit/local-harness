@@ -1,0 +1,13 @@
+{
+  "name": "Local Harness",
+  "core": {
+    "tick_s": 5,
+    "poll_s": 1.0,
+    "adapters_dir": "adapters",
+    "state_file": "state.json",
+    "event_log": "events.jsonl",
+    "schema": "state.schema.json"
+  },
+  "api_url": "http://127.0.0.1:8767",
+  "source_inventory": "inventory.json"
+}

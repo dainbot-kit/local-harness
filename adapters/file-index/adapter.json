@@ -1,0 +1,18 @@
+{
+  "id": "file-index",
+  "version": "1.0.0",
+  "kind": "python",
+  "entry": "adapter.py",
+  "provides": ["index"],
+  "description": "Indexes Dain's files into SQLite with local nomic-embed-text embeddings (keyword fallback). Runs when state.index.status is never/requested. Search is exposed to models through files_mcp_server.py (via mcp-stdio).",
+  "subscribes": ["core.started", "index.status"],
+  "writes": ["index", "index.*"],
+  "config": {
+    "db": "${HARNESS_HOME}/data/index.sqlite",
+    "embeddings": {"base_url": "${EMBED_BASE_URL:-http://127.0.0.1:11434/v1}", "model": "${EMBED_MODEL:-nomic-embed-text}"},
+    "roots": ["${HOME}/Documents", "${HOME}/code", "${HOME}/Desktop"],
+    "extensions": [".md", ".txt", ".py", ".swift", ".ts", ".js", ".json", ".yaml", ".yml", ".toml", ".html", ".sh"],
+    "skip_dirs": ["node_modules", ".git", ".venv", "venv", "dist", "build", "DerivedData", "Library"],
+    "max_files": 5000, "max_bytes": 400000, "chunk_chars": 1500
+  }
+}

@@ -1,0 +1,44 @@
+# Build outputs
+.build/
+DerivedData/
+.swiftpm/
+*.o
+*.dylib
+*.swiftdoc
+*.swiftmodule
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Secrets and local config (created at runtime; never commit)
+.env
+.env.*
+.api_token
+.state.lock
+
+# Runtime state and local data
+state.json
+events.jsonl
+data/*.sqlite
+data/*.sqlite-*
+*.sqlite
+sandboxes/
+artifacts/
+requests/inbox/
+requests/ingested/
+logs/
+*.pid
+_testrun/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~

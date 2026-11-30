@@ -1,0 +1,573 @@
+{
+  "inventory_version": 3,
+  "generated_at": "2026-11-29T02:50:00+08:00",
+  "owner": "dainbot-kit",
+  "scope_searched": {
+    "box": [
+      "local development workspace (paths omitted in this public copy)"
+    ],
+    "google_drive": "omitted in this public copy (Drive file IDs and folder names removed)",
+    "mem0": [
+      "mem0 search \"harness\"",
+      "mem0 search \"MCP server config\""
+    ],
+    "not_searched": [
+      "Mac.modem (offline; not touched)",
+      "iPhone/iPad",
+      "claude.ai account (needs sign-in)"
+    ]
+  },
+  "harness_specs": [
+    {
+      "id": "intent-action-harness",
+      "name": "Dain Intent-to-Action Harness",
+      "source": {
+        "drive_zip_name": "dain_intent_action_harness.zip",
+        "unzipped_drive_files": {
+          "README.md": "<omitted in public copy>",
+          "index.html": "<omitted in public copy>",
+          "PROMPTS.md": "<omitted in public copy>",
+          "STEPS.md": "<omitted in public copy>",
+          "verified_action.schema.json": "<omitted in public copy>",
+          "STATE.json (root)": "<omitted in public copy>",
+          "Intent_to_Verified_Action_Guide.pdf": "<omitted in public copy>"
+        }
+      },
+      "type": "request-processing design (static HTML + schema + prompts; no runnable backend)",
+      "purpose": "Turn intent into verified action with minimal prompting; nothing DONE without evidence",
+      "primitives": [
+        "BUILD",
+        "FIX",
+        "AUTOMATE",
+        "LEARN / REPRODUCE",
+        "RESEARCH / FIND",
+        "DECIDE NEXT"
+      ],
+      "pipeline_steps": [
+        "CAPTURE INTENT",
+        "SNAPSHOT STATE",
+        "FIND EXISTING",
+        "CHOOSE PATH",
+        "EXECUTE",
+        "VERIFY",
+        "RECORD",
+        "USE"
+      ],
+      "project_tracks": [
+        {
+          "name": "Personal Model",
+          "goal": "fine-tune -> evaluate -> app"
+        },
+        {
+          "name": "Mac Storage Recovery",
+          "goal": "Measure storage -> identify safe reclaim targets -> act reversibly -> verify free space and system health."
+        },
+        {
+          "name": "Broken Computer Recovery",
+          "goal": "Capture symptoms/evidence -> establish boot/hardware/software state -> choose recovery path -> verify stable operation."
+        },
+        {
+          "name": "Swift Reproducer",
+          "goal": "Select working Swift repo/app -> reproduce exact baseline -> compile/run -> learn encountered concepts -> modify one capability -> verify."
+        }
+      ],
+      "request_format": {
+        "name": "VerifiedAction",
+        "schema": "JSON Schema draft 2020-12",
+        "required": [
+          "goal",
+          "current_state",
+          "known_solution",
+          "action",
+          "expected_result",
+          "actual_result",
+          "status",
+          "next_action"
+        ],
+        "optional": [
+          "source",
+          "required_inputs",
+          "evidence"
+        ],
+        "status_enum": [
+          "READY",
+          "RUNNING",
+          "DONE",
+          "FAILED",
+          "BLOCKED"
+        ]
+      },
+      "rules": [
+        "Inspect state before recommending action",
+        "Search for existing working implementations before custom building",
+        "Never mark DONE without observable evidence",
+        "If blocked, state the exact blocker and viable alternative",
+        "Preserve state so the user never has to restate the project"
+      ]
+    },
+    {
+      "id": "sovereign-full-spec",
+      "name": "Sovereign Agentic AI System (FULL_SPEC.md)",
+      "source": {},
+      "type": "architecture spec (no code found)",
+      "purpose": "Local-first orchestrator -> router -> skills (MCP/FastMCP) -> graph log -> Telegram approve/reject; Ollama first, cloud fallback",
+      "request_format": {
+        "endpoint": "POST /orchestrate",
+        "input_fields": [
+          "session_id",
+          "timestamp",
+          "app_name",
+          "activity",
+          "context",
+          "user_id",
+          "metadata"
+        ],
+        "output_fields": [
+          "session_id",
+          "skill_called",
+          "result",
+          "status",
+          "duration_ms",
+          "logged",
+          "telegram_sent"
+        ]
+      },
+      "env_vars": [
+        "OLLAMA_URL",
+        "VISION_MODEL",
+        "REASONING_MODEL",
+        "ANTHROPIC_API_KEY",
+        "NEO4J_URI",
+        "NEO4J_USER",
+        "NEO4J_PASSWORD",
+        "TELEGRAM_BOT_TOKEN",
+        "TELEGRAM_ALLOWED_USER_ID",
+        "ROUTER_CONFIG_PATH",
+        "FL_STUDIO_PROJECTS_PATH",
+        "PORT",
+        "LOG_LEVEL"
+      ],
+      "models": [
+        "qwen3 (Ollama)",
+        "llama3.2-vision (Ollama)",
+        "claude-sonnet-4-6 (cloud fallback; excluded from Local Harness by Dain's local-only preference)"
+      ],
+      "re_read_at": "2026-11-29T03:45:00+08:00",
+      "design": [
+        "Data stream -> Orchestrator -> Router -> Skill -> Graph log -> Output -> Telegram approve/reject",
+        "one skill = one job; orchestrator routes, skills execute",
+        "local Ollama first (qwen3), cloud fallback only when confidence < 0.7",
+        "router config hot-reloadable",
+        "graph logs Session->Context->Skill->Result with duration_ms + status",
+        "nothing touches the user's machine; no hardcoded secrets; every skill independently testable"
+      ],
+      "aligned_in_local_harness": [
+        "skills = adapters (one job each, manifest-declared, hot-reloadable)",
+        "routing = core subscription globs",
+        "graph log = events.jsonl + state.steps (adapter, action, method, status, duration_ms, summary)",
+        "approve/reject = tool_calls needs_approval -> approve|deny (monitor / API / CLI)",
+        "local-only models, no cloud fallback configured",
+        "sandbox adapter: work happens in isolation before real files change"
+      ],
+      "not_adopted": [
+        "Telegram control (external service; would be a separate viewer adapter)",
+        "Neo4j/Redis (SQLite + JSONL; a graph-export adapter could mirror events)",
+        "Claude API code_gen skill (cloud)"
+      ]
+    },
+    {
+      "id": "graph-ops-prompt",
+      "name": "Graph-driven business operations system prompt",
+      "source": {
+        "drive_name": "5EB674B3-2718-48C0-9DF2-63A1A8ABF591.txt"
+      },
+      "type": "build prompt (no code found)",
+      "purpose": "Connector registry (Osaurus, GitHub, Cloudflare, Tailscale, Stripe, AI providers) with node states configured/connected/tested/operational/failed/blocked, evidence + timestamp per status, read-only first, explicit approval for production changes"
+    },
+    {
+      "id": "machine-native-hybrid-agent",
+      "name": "Machine-Native-Hybrid-Agent-Spec-Package.zip",
+      "source": {},
+      "type": "zip (contents NOT READ)",
+      "status": "not_read",
+      "reason": "Drive read tool cannot open zips; the file-download connection (user-Google-drive) is installed but not signed in"
+    },
+    {
+      "id": "localcowork",
+      "name": "localCowork.zip",
+      "source": {},
+      "type": "zip (contents NOT READ)",
+      "status": "not_read",
+      "reason": "zip is binary: the read-only Drive connector cannot read it, and DownloadFile's Google Drive connection (user-Google-drive) is installed but not signed in. Contents unknown, so nothing was aligned to it.",
+      "read": false,
+      "checked_at": "2026-11-29T03:45:00+08:00",
+      "size_bytes": 272234,
+      "modified": "2026-05-17T19:18:23+08:00"
+    },
+    {
+      "id": "project-os-architecture",
+      "name": "project os architecture.pdf",
+      "source": {},
+      "type": "pdf (contents NOT READ)",
+      "status": "not_read",
+      "reason": "Drive tool marked it unreadable"
+    },
+    {
+      "id": "project-structure-readme",
+      "name": "PROJECT-STRUCTURE-README.pdf",
+      "read": true,
+      "title": "AI-Optimized Project Structure",
+      "design": [
+        ".ai-spec/project.json (entry_point, build_command, deploy_command, active_tasks) read FIRST",
+        ".ai-spec/state.json build state",
+        "artifacts/[timestamp-name]/ immutable outputs with README/metadata.json",
+        "uploads/ input zone separate from data/",
+        "update state after every operation"
+      ],
+      "aligned_in_local_harness": [
+        "sandbox__run uses .ai-spec/project.json test_command/build_command when no command is given",
+        "sandbox results saved as artifacts/<timestamp-id>-sandbox/{diff.patch,output.txt,metadata.json}",
+        "state updated after every operation (core rule)",
+        "requests/inbox/ is the uploads-style input zone"
+      ]
+    }
+  ],
+  "box_code": [
+    {
+      "path": "/workspace/mcp-bridge",
+      "type": "MCP server (Python, mcp<2 FastMCP)",
+      "purpose": "Queue tasks for bots and read outputs/health",
+      "transport": [
+        "stdio",
+        "streamable-http 127.0.0.1:8777/mcp with bearer token"
+      ],
+      "tools": [
+        "submit_task",
+        "list_tasks",
+        "get_task",
+        "search_outputs",
+        "bot_status"
+      ],
+      "request_format": {
+        "file": "/workspace/mcp-bridge/inbox.jsonl",
+        "fields": [
+          "ts",
+          "id",
+          "agent",
+          "title",
+          "details"
+        ],
+        "count": 4
+      },
+      "portable_to_mac": false,
+      "note": "box-only paths; venv missing on box now"
+    },
+    {
+      "path": "/workspace/mcp-demo",
+      "type": "MCP server stub (FastMCP 4.2.2 / mcp 2.3.0, stdio)",
+      "tools": [
+        "add",
+        "read_file"
+      ],
+      "resources": [
+        "demo://files/hello"
+      ],
+      "portable_to_mac": true,
+      "note": "used as the external MCP server in Local Harness verification"
+    },
+    {
+      "path": "/workspace/context-graph",
+      "type": "MCP server (local graph memory, stdio)",
+      "mcp_config": {
+        "command": "/workspace/context-graph/venv/bin/python",
+        "args": [
+          "/workspace/context-graph/mcp_server.py"
+        ]
+      },
+      "tools": [
+        "search",
+        "context_pack",
+        "neighbors",
+        "recent",
+        "add_note",
+        "add_fact"
+      ],
+      "embeddings": "LM Studio text-embedding-nomic-embed-text-v1.5 on 127.0.0.1:1234 (optional)",
+      "portable_to_mac": "needs copy"
+    },
+    {
+      "path": "/workspace/honcho-src/mcp",
+      "type": "MCP server (Honcho memory; TypeScript/bun)",
+      "mcp_config_hosted": {
+        "command": "npx",
+        "args": [
+          "mcp-remote",
+          "https://mcp.honcho.dev",
+          "--header",
+          "Authorization:${AUTH_HEADER}",
+          "--header",
+          "X-Honcho-Workspace-ID:dain"
+        ],
+        "env": {
+          "AUTH_HEADER": "Bearer ${HONCHO_API_KEY}"
+        }
+      },
+      "env_var_names": [
+        "HONCHO_API_KEY",
+        "HONCHO_API_URL",
+        "HONCHO_WORKSPACE_ID"
+      ],
+      "status": "Honcho key never provided (pending)"
+    },
+    {
+      "path": "/workspace/agent-chain",
+      "type": "request-processing code (planner -> doer -> reviewer -> verifier, OpenAI-compatible tool loop)",
+      "env_var_names": [
+        "CHAIN_BACKEND",
+        "CHAIN_BASE_URL",
+        "CHAIN_MODEL",
+        "CHAIN_API_KEY"
+      ],
+      "local_model": "qwen2.5-3b-instruct via LM Studio headless 127.0.0.1:8081",
+      "request_format": {
+        "dir": "/workspace/agent-chain/jobs",
+        "format": "plain-text job description",
+        "examples": [
+          "csv_to_json.txt"
+        ]
+      }
+    },
+    {
+      "path": "/workspace/pipeline",
+      "type": "request-processing code (multi-stage bot pipeline)",
+      "request_format": {
+        "file": "/workspace/pipeline/jobs-spec-swan-landing.json",
+        "fields": [
+          "id",
+          "title",
+          "inputs",
+          "stages{name:{task, artifact_glob}}"
+        ]
+      }
+    },
+    {
+      "path": "/workspace/local-machine-agent",
+      "type": "agent loop (llama-cpp-python in-process, no port)",
+      "tools": [
+        "list_processes",
+        "read_file",
+        "write_file",
+        "run_shell(allowlist)",
+        "done"
+      ],
+      "models": [
+        "qwen2.5-3b-instruct-q4_k_m.gguf",
+        "qwen2.5-1.5b-instruct.gguf"
+      ]
+    },
+    {
+      "path": "/workspace/mac-gatekeeper",
+      "type": "Mac gate service (127.0.0.1:8790, token, allowlist, LM Studio ALLOW/DENY, launchd plist com.dain.gatekeeper)",
+      "relevance": "approval-gate pattern reused (fail-closed, allowlisted tools)"
+    },
+    {
+      "path": "/workspace/mac-gate",
+      "type": "Mac privacy gate (Ollama, Keychain)",
+      "relevance": "Ollama-on-Mac pattern"
+    },
+    {
+      "path": "/workspace/osaurus-config/dain-code.yaml",
+      "type": "Osaurus declarative config",
+      "note": "explicitly configures no MCP servers, models or keys; knowledge collections ~/code/ledgerline and ~/code/receptionist"
+    },
+    {
+      "path": "/workspace/orchestrator/lmstudio-orchestrator-preset.txt",
+      "type": "system prompt preset (Intent/Assumptions/Plan/Dispatch/Next)"
+    },
+    {
+      "path": "/workspace/reports/agent-harness-architecture.md",
+      "type": "research report",
+      "purpose": "Hermes Agent vs DeepSeek Harness architecture map (8 Oct 2026)"
+    }
+  ],
+  "mcp_servers_found": [
+    {
+      "name": "bots (mcp-bridge)",
+      "command": "/workspace/mcp-bridge/.venv/bin/python",
+      "args": [
+        "/workspace/mcp-bridge/server.py",
+        "--stdio"
+      ],
+      "env_var_names": [],
+      "usable_on_mac": false
+    },
+    {
+      "name": "mcp-demo",
+      "command": "python",
+      "args": [
+        "server.py"
+      ],
+      "env_var_names": [],
+      "usable_on_mac": true
+    },
+    {
+      "name": "context-graph",
+      "command": "/workspace/context-graph/venv/bin/python",
+      "args": [
+        "/workspace/context-graph/mcp_server.py"
+      ],
+      "env_var_names": [
+        "GRAPH_EMBED"
+      ],
+      "usable_on_mac": "after copy"
+    },
+    {
+      "name": "honcho",
+      "command": "npx",
+      "args": [
+        "mcp-remote",
+        "https://mcp.honcho.dev",
+        "--header",
+        "Authorization:${AUTH_HEADER}",
+        "--header",
+        "X-Honcho-Workspace-ID:dain"
+      ],
+      "env_var_names": [
+        "HONCHO_API_KEY"
+      ],
+      "usable_on_mac": "needs key (cloud; off by default)"
+    }
+  ],
+  "models_found": [
+    "qwen2.5-3b-instruct (box, LM Studio)",
+    "bonsai-8b (box)",
+    "text-embedding-nomic-embed-text-v1.5 (box)",
+    "qwen3 / llama3.2-vision (spec only)"
+  ],
+  "models_selected": {
+    "default_64gb_mac_studio": "qwen3.8:27b (Ollama, 18GB, tools, 256K ctx; tag verified on ollama.com 29 Nov 2026)",
+    "fallback_16gb_macbook_air": "qwen3.5:9b (tag verified on ollama.com)",
+    "embeddings": "nomic-embed-text (Ollama)"
+  },
+  "not_found": [
+    "No claude_desktop_config.json, ~/.cursor/mcp.json or Dain-authored .mcp.json on the box (only third-party plugin caches under /workspace/plugin-audit)",
+    "No existing runnable 'harness' backend that combines MCP client + local model + file index",
+    "No Mac-side MCP/LM Studio/Osaurus configs (Mac offline)",
+    "No requests queue beyond mcp-bridge/inbox.jsonl (4 test lines), agent-chain/jobs (1 job), pipeline job spec (1)",
+    "Contents of the 2 Drive zips and the architecture PDF (not readable without the signed-in download connection)"
+  ],
+  "gaps_closed_by_local_harness": [
+    "MCP client (official Python mcp 2.3.0 in the mcp-stdio adapter; official modelcontextprotocol/swift-sdk 0.12.1 in harness-cli) exposed through a native SwiftUI monitor for macOS/iPhone/iPad",
+    "local model via Ollama (OpenAI-compatible, tool calling) as a model-provider adapter",
+    "VerifiedAction request processing with evidence gate + approval gate as a reactive adapter over state",
+    "file indexing with local nomic-embed-text embeddings + FTS5 keyword fallback in SQLite (file-index adapter + files MCP server)",
+    "single-command, idempotent install.sh + launchd on 127.0.0.1 (Tailscale serve for remote viewers)",
+    "Mac operation (mac-operator adapter): Accessibility first, then AppleScript/JXA, Shortcuts CLI, ScreenCaptureKit+Vision OCR+CGEvent; method recorded per call; risky actions need approval"
+  ],
+  "secrets_policy": "No secrets copied. Any key is referenced as ${ENV_VAR}; set it in ~/LocalHarness/.env (mode 600) on the Mac.",
+  "updated_at": "2026-11-29T04:05:00+08:00",
+  "architecture": {
+    "principle": "STATE IS TRUTH; core closed for modification, open for extension via adapters",
+    "core": {
+      "files": [
+        "kernel.py",
+        "state.py"
+      ],
+      "does": [
+        "one canonical store HARNESS_HOME/state.json (state.schema.json v2), fcntl-locked atomic writes, revision bump per mutation batch",
+        "append-only events.jsonl (one fsync'd event per batch, seq == revision)",
+        "watches state (watchdog: FSEvents on macOS, inotify on Linux; polling fallback) and diffs to dotted paths (depth 3)",
+        "discovers adapters/<id>/adapter.json at startup and hot-loads/unloads on manifest change",
+        "routes changed paths to adapters whose 'subscribes' globs match (plus core.started, tick); one worker thread per adapter, coalesced",
+        "applies returned mutations only if they match the adapter's 'writes' globs (PermissionError otherwise)"
+      ]
+    },
+    "adapter_protocol": {
+      "python": "class Adapter(manifest, core): react(change, state) -> [mutation]; optional start()/stop()",
+      "exec": "any executable; JSON lines on stdin ({change, state}) -> stdout ({mutations}); config in ADAPTER_CONFIG env; Swift helper ExecAdapterHost + protocol Adapter { id; subscribes; react(change:) async -> [StateMutation] }",
+      "mutation": {
+        "op": "set|merge|append|delete",
+        "path": "dotted",
+        "value": "any",
+        "event": "type",
+        "data": "object"
+      },
+      "template": "adapters/_template/"
+    },
+    "adapters": [
+      {
+        "id": "ollama",
+        "kind": "python",
+        "role": "model provider: answers llm_calls.* (OpenAI-compatible; Ollama default, LM Studio/mlx_lm work)"
+      },
+      {
+        "id": "mcp-stdio",
+        "kind": "python",
+        "role": "MCP client: publishes mcp.<server> tools, runs queued/approved tool_calls"
+      },
+      {
+        "id": "file-index",
+        "kind": "python",
+        "role": "indexer + bundled files MCP server (search_files, read_file, list_requests)"
+      },
+      {
+        "id": "verified-action-agent",
+        "kind": "python",
+        "role": "reactive VerifiedAction state machine: seed goals, run READY requests, approvals, evidence gate, retry/report"
+      },
+      {
+        "id": "inbox-folder",
+        "kind": "python",
+        "role": "request source: requests/inbox/*.json -> requests.*"
+      },
+      {
+        "id": "http-api",
+        "kind": "python",
+        "role": "viewer API on 127.0.0.1:8767: GET state (long-poll)/events/health; POST approve|deny is the only write"
+      },
+      {
+        "id": "goal-progress",
+        "kind": "exec (Swift)",
+        "role": "example adapter: goals_progress roll-up"
+      },
+      {
+        "id": "mac-operator",
+        "kind": "exec (Swift, inside signed 'Local Harness Operator.app')",
+        "role": "Mac actions; methods accessibility -> applescript -> shortcuts -> ocr_cgevent; writes tool_calls.*.method_used + attempts; read_ui auto-approved, everything else needs approval in state"
+      },
+      {
+        "id": "sandbox",
+        "kind": "python",
+        "role": "isolated build/test: copy-on-write clone per run (APFS clonefile / reflink / copy); engines sandbox-exec (macOS: no network, writes only in the task root, secret paths unreadable), bwrap (Linux), Tart VM, container (--network none); diff + output + exit code to state.sandboxes and artifacts/; sandbox__promote always needs approval, backs up originals, refuses on conflict"
+      },
+      {
+        "id": "step-timeline",
+        "kind": "python",
+        "role": "ordered numbered steps per task in state.steps.<request_id> (seq, adapter, action, method, status, start/end, duration_ms, summary); rendered live by the Swift StepTimeline view"
+      }
+    ],
+    "viewers": [
+      "Local Harness.app (macOS SwiftUI monitor)",
+      "iOS/iPadOS monitor (ios/LocalHarnessMonitorApp.swift + MonitorUI library)",
+      "harness-cli"
+    ],
+    "state_keys": [
+      "core",
+      "adapters",
+      "agent",
+      "goals",
+      "goals_progress",
+      "requests",
+      "conversations",
+      "llm_calls",
+      "tool_calls",
+      "mcp",
+      "models",
+      "index",
+      "notifications",
+      "sandboxes",
+      "steps"
+    ]
+  },
+  "public_copy_note": "Sanitized for public release: Google Drive IDs, absolute personal paths, and owner identity details were removed. Architecture and harness specs remain."
+}

@@ -1,0 +1,12 @@
+{
+  "id": "my-adapter",
+  "version": "0.1.0",
+  "kind": "python",
+  "entry": "adapter.py",
+  "provides": ["what-this-adds"],
+  "description": "Copy this folder to adapters/<id>/ (folder name == id). Folders starting with _ are ignored. Saving adapter.json hot-(re)loads it.",
+  "subscribes": ["core.started", "tick", "requests.*.status"],
+  "writes": ["notifications"],
+  "enabled": true,
+  "config": {"example_setting": "${MY_ENV_VAR:-default}"}
+}

@@ -1,0 +1,955 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://local-harness.invalid/state.schema.json",
+ "title": "Local Harness state (v2) - the single source of truth",
+ "description": "One canonical file (HARNESS_HOME/state.json). The core owns schema_version/revision/updated_at/core/adapters; every other top-level key is written by adapters, each limited to the 'writes' globs in its adapters/<id>/adapter.json. Every accepted mutation batch bumps revision and appends exactly one line to events.jsonl (seq == revision). Unknown keys are allowed so new adapters can extend state without changing the core.",
+ "type": "object",
+ "required": [
+  "schema_version",
+  "revision",
+  "updated_at",
+  "core",
+  "adapters"
+ ],
+ "additionalProperties": true,
+ "properties": {
+  "schema_version": {
+   "const": 2
+  },
+  "revision": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "updated_at": {
+   "type": "string"
+  },
+  "core": {
+   "type": "object",
+   "required": [
+    "status"
+   ],
+   "properties": {
+    "status": {
+     "enum": [
+      "running",
+      "stopped"
+     ]
+    },
+    "watch_mode": {
+     "type": "string",
+     "description": "fsevents | inotify | kqueue | polling"
+    },
+    "started_at": {
+     "type": "string"
+    },
+    "pid": {
+     "type": "integer"
+    }
+   }
+  },
+  "adapters": {
+   "type": "object",
+   "description": "Written by the core when it discovers/loads/unloads adapters/<id>/adapter.json.",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "properties": {
+     "status": {
+      "enum": [
+       "loaded",
+       "unloaded",
+       "error",
+       "disabled"
+      ]
+     },
+     "kind": {
+      "enum": [
+       "python",
+       "exec"
+      ]
+     },
+     "version": {
+      "type": "string"
+     },
+     "provides": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "subscribes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "writes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "loaded_at": {
+      "type": "string"
+     },
+     "error": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "reason": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "agent": {
+   "type": "object",
+   "description": "verified-action-agent",
+   "properties": {
+    "status": {
+     "enum": [
+      "idle",
+      "working",
+      "waiting_approval",
+      "error",
+      "offline"
+     ]
+    },
+    "headline": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "current_request": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "goals": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "goal"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "goal": {
+      "type": "string"
+     },
+     "request_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  "goals_progress": {
+   "type": "object",
+   "description": "goal-progress (Swift exec example adapter)",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "total": {
+      "type": "number"
+     },
+     "done": {
+      "type": "number"
+     },
+     "percent": {
+      "type": "number"
+     },
+     "by_status": {
+      "type": "object"
+     }
+    }
+   }
+  },
+  "requests": {
+   "type": "object",
+   "description": "VerifiedAction records (Dain's verified_action.schema.json + runtime fields). Created by inbox-folder, `app.py submit` or goal seeding.",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "id",
+     "goal",
+     "status",
+     "evidence",
+     "attempts"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "primitive": {
+      "enum": [
+       "BUILD",
+       "FIX",
+       "AUTOMATE",
+       "LEARN / REPRODUCE",
+       "RESEARCH / FIND",
+       "DECIDE NEXT"
+      ]
+     },
+     "goal_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "goal": {
+      "type": "string"
+     },
+     "current_state": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "known_solution": {},
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "required_inputs": {
+      "type": "array"
+     },
+     "action": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "expected_result": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "actual_result": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "status": {
+      "enum": [
+       "READY",
+       "RUNNING",
+       "DONE",
+       "FAILED",
+       "BLOCKED"
+      ]
+     },
+     "evidence": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "DONE requires >=1 successful tool call (evidence gate)."
+     },
+     "next_action": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "attempts": {
+      "type": "integer"
+     },
+     "retry_after": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "last_error": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "waiting_tools": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "step": {
+      "type": "integer"
+     },
+     "ok_calls": {
+      "type": "integer"
+     },
+     "nudged": {
+      "type": "boolean"
+     },
+     "model_reply": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "created_at": {
+      "type": "string"
+     },
+     "updated_at": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "conversations": {
+   "type": "object",
+   "description": "Model message history per request (not served by /api/state).",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "messages": {
+      "type": "array"
+     }
+    }
+   }
+  },
+  "llm_calls": {
+   "type": "object",
+   "description": "Written by the agent (pending) and answered by a model-provider adapter (ollama).",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "enum": [
+       "pending",
+       "running",
+       "done",
+       "error"
+      ]
+     },
+     "provider": {
+      "type": "string"
+     },
+     "model": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "request_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "conversation": {
+      "type": "string"
+     },
+     "tools": {
+      "type": "array"
+     },
+     "step": {
+      "type": "integer"
+     },
+     "reply": {},
+     "error": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "seconds": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "consumed": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "tool_calls": {
+   "type": "object",
+   "description": "Every tool call, and the ONLY thing remote viewers may change (needs_approval -> approved|denied via POST /api/approvals/<id>/approve|deny).",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "id",
+     "server",
+     "tool",
+     "status"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "request_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "call_id": {
+      "type": "string"
+     },
+     "server": {
+      "type": "string",
+      "description": "MCP server name, or 'mac' for mac-operator"
+     },
+     "tool": {
+      "type": "string"
+     },
+     "arguments": {},
+     "reason": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "status": {
+      "enum": [
+       "queued",
+       "needs_approval",
+       "approved",
+       "running",
+       "done",
+       "failed",
+       "denied"
+      ]
+     },
+     "requested_at": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "decided_at": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "decided_by": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "result": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "finished_at": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "method_used": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "how the call was carried out: mac-operator accessibility|applescript|shortcuts|ocr_cgevent; sandbox engine sandbox-exec|bwrap|tart|container; copy for promotion"
+     },
+     "attempts": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "method",
+        "ok"
+       ],
+       "properties": {
+        "method": {
+         "type": "string"
+        },
+        "ok": {
+         "type": "boolean"
+        },
+        "detail": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "mcp": {
+   "type": "object",
+   "description": "Tool providers: mcp-stdio servers and mac-operator ('mac').",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "properties": {
+     "enabled": {
+      "type": "boolean"
+     },
+     "status": {
+      "enum": [
+       "ok",
+       "error",
+       "disabled",
+       "unknown"
+      ]
+     },
+     "tools": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "tool_schemas": {
+      "type": "array"
+     },
+     "error": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "adapter": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "models": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "type": "string"
+     },
+     "base_url": {
+      "type": "string"
+     },
+     "reachable": {
+      "type": "boolean"
+     },
+     "checked_at": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "index": {
+   "type": "object",
+   "description": "file-index",
+   "properties": {
+    "status": {
+     "enum": [
+      "never",
+      "requested",
+      "running",
+      "ok",
+      "error"
+     ]
+    },
+    "files_total": {
+     "type": "integer"
+    },
+    "embeddings": {
+     "type": "boolean"
+    },
+    "roots": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "last_run_at": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "error": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "seconds": {
+     "type": "number"
+    }
+   }
+  },
+  "notifications": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "text"
+    ],
+    "properties": {
+     "at": {
+      "type": "string"
+     },
+     "level": {
+      "type": "string"
+     },
+     "text": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "sandboxes": {
+   "type": "object",
+   "description": "sandbox adapter: one isolated build/test workspace per run. Promotion to real files only via an approved sandbox__promote tool call.",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "id",
+     "source",
+     "engine",
+     "status"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "request_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "tool_call_id": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "workspace": {
+      "type": "string"
+     },
+     "engine": {
+      "enum": [
+       "sandbox-exec",
+       "bwrap",
+       "tart",
+       "container"
+      ]
+     },
+     "clone": {
+      "enum": [
+       "apfs-clone",
+       "reflink-or-copy",
+       "copy"
+      ]
+     },
+     "network": {
+      "type": "boolean"
+     },
+     "command": {
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "running",
+       "done",
+       "failed",
+       "discarded"
+      ]
+     },
+     "exit_code": {
+      "type": "integer"
+     },
+     "duration_ms": {
+      "type": "integer"
+     },
+     "started_at": {
+      "type": "string"
+     },
+     "finished_at": {
+      "type": "string"
+     },
+     "output_tail": {
+      "type": "string"
+     },
+     "artifact_dir": {
+      "type": "string",
+      "description": "artifacts/<timestamp-id>-sandbox/ with diff.patch, output.txt, metadata.json (Dain's AI-Optimized Project Structure)"
+     },
+     "diff": {
+      "type": "object",
+      "properties": {
+       "added": {
+        "type": "array"
+       },
+       "modified": {
+        "type": "array"
+       },
+       "deleted": {
+        "type": "array"
+       },
+       "files_changed": {
+        "type": "integer"
+       },
+       "patch_head": {
+        "type": "string"
+       }
+      }
+     },
+     "promotion": {
+      "type": "object",
+      "properties": {
+       "status": {
+        "enum": [
+         "none",
+         "promoted",
+         "conflict"
+        ]
+       },
+       "at": {
+        "type": "string"
+       },
+       "by": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "files": {
+        "type": "array"
+       },
+       "backup": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "steps": {
+   "type": "object",
+   "description": "step-timeline adapter: ordered steps per request id (numbered timeline in the monitor).",
+   "additionalProperties": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "required": [
+      "seq",
+      "ref",
+      "adapter",
+      "action",
+      "status",
+      "started_at"
+     ],
+     "properties": {
+      "seq": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "ref": {
+       "type": "string"
+      },
+      "adapter": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "action": {
+       "type": "string"
+      },
+      "method": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "status": {
+       "enum": [
+        "pending",
+        "running",
+        "done",
+        "failed"
+       ]
+      },
+      "started_at": {
+       "type": "string"
+      },
+      "ended_at": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "duration_ms": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      },
+      "summary": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "tool_call_id": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ },
+ "$defs": {
+  "event": {
+   "description": "One line of events.jsonl (append-only, fsync'd).",
+   "type": "object",
+   "required": [
+    "seq",
+    "ts",
+    "type",
+    "actor",
+    "data"
+   ],
+   "properties": {
+    "seq": {
+     "type": "integer"
+    },
+    "ts": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string"
+    },
+    "actor": {
+     "type": "string",
+     "description": "adapter id, 'core' or 'cli'"
+    },
+    "data": {
+     "type": "object",
+     "properties": {
+      "request_id": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "paths": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "mutation": {
+   "description": "What adapters return from react(); checked against the manifest's writes globs.",
+   "type": "object",
+   "required": [
+    "op",
+    "path"
+   ],
+   "properties": {
+    "op": {
+     "enum": [
+      "set",
+      "merge",
+      "append",
+      "delete"
+     ]
+    },
+    "path": {
+     "type": "string"
+    },
+    "value": {},
+    "event": {
+     "type": "string"
+    },
+    "data": {
+     "type": "object"
+    }
+   }
+  },
+  "adapter_manifest": {
+   "description": "adapters/<id>/adapter.json",
+   "type": "object",
+   "required": [
+    "id",
+    "kind",
+    "entry",
+    "subscribes",
+    "writes"
+   ],
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "version": {
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "python",
+      "exec"
+     ]
+    },
+    "entry": {
+     "description": "python: file with class Adapter; exec: command array (JSON lines on stdin/stdout)"
+    },
+    "enabled": {
+     "type": "boolean"
+    },
+    "provides": {
+     "type": "array"
+    },
+    "subscribes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "globs over changed dotted paths, plus core.started / tick"
+    },
+    "writes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "config": {
+     "type": "object"
+    }
+   }
+  }
+ }
+}

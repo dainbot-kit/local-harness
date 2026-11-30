@@ -1,0 +1,69 @@
+{
+  "id": "verified-action-agent",
+  "version": "1.0.0",
+  "kind": "python",
+  "entry": "adapter.py",
+  "provides": [
+    "request-processing",
+    "approvals"
+  ],
+  "description": "Dain's Intent-to-Action pipeline as a state machine: READY request -> llm_call -> tool_calls (auto or needs_approval) -> ... -> DONE/FAILED/BLOCKED with evidence. Never talks to models or MCP directly; only writes state.",
+  "subscribes": [
+    "core.started",
+    "tick",
+    "requests.*.status",
+    "llm_calls.*.status",
+    "tool_calls.*.status"
+  ],
+  "writes": [
+    "goals",
+    "requests.*",
+    "conversations.*",
+    "llm_calls.*",
+    "tool_calls.*",
+    "agent",
+    "notifications"
+  ],
+  "config": {
+    "auto_approve": [
+      "files__*",
+      "mac__read_ui",
+      "sandbox__run",
+      "sandbox__discard"
+    ],
+    "max_steps": 8,
+    "max_attempts": 3,
+    "retry_backoff_s": 30,
+    "model_provider": "ollama",
+    "seed_requests_on_first_start": true,
+    "rules": [
+      "Inspect state before recommending action",
+      "Search for existing working implementations before custom building",
+      "Never mark DONE without observable evidence",
+      "If blocked, state the exact blocker and viable alternative",
+      "Preserve state so the user never has to restate the project"
+    ],
+    "goals": [
+      {
+        "id": "personal-model",
+        "name": "Personal Model",
+        "goal": "fine-tune -> evaluate -> app"
+      },
+      {
+        "id": "mac-storage-recovery",
+        "name": "Mac Storage Recovery",
+        "goal": "Measure storage -> identify safe reclaim targets -> act reversibly -> verify free space and system health."
+      },
+      {
+        "id": "broken-computer-recovery",
+        "name": "Broken Computer Recovery",
+        "goal": "Capture symptoms/evidence -> establish boot/hardware/software state -> choose recovery path -> verify stable operation."
+      },
+      {
+        "id": "swift-reproducer",
+        "name": "Swift Reproducer",
+        "goal": "Select working Swift repo/app -> reproduce exact baseline -> compile/run -> learn encountered concepts -> modify one capability -> verify."
+      }
+    ]
+  }
+}

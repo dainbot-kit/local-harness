@@ -1,0 +1,11 @@
+{
+  "id": "goal-progress",
+  "version": "1.0.0",
+  "kind": "exec",
+  "entry": ["${HARNESS_HOME}/bin/goal-progress-adapter"],
+  "provides": ["goal-progress"],
+  "description": "EXAMPLE exec adapter written in Swift (LocalHarnessApp/Sources/goal-progress-adapter). Rolls request statuses up per goal into state.goals_progress for the monitor.",
+  "subscribes": ["core.started", "requests.*.status", "goals"],
+  "writes": ["goals_progress"],
+  "config": {}
+}

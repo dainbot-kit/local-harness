@@ -1,0 +1,16 @@
+{
+  "id": "http-api",
+  "version": "1.0.0",
+  "kind": "python",
+  "entry": "adapter.py",
+  "provides": ["viewer-api"],
+  "description": "Read-mostly API for the SwiftUI monitors (Mac, iPhone, iPad). Binds 127.0.0.1 only; use `tailscale serve` for away-from-home viewing. The only write: approve/deny a tool call.",
+  "subscribes": [],
+  "writes": ["tool_calls.*.status", "tool_calls.*.decided_at", "tool_calls.*.decided_by"],
+  "config": {
+    "host": "127.0.0.1",
+    "port": 8767,
+    "allowed_hosts": ["127.0.0.1", "localhost"],
+    "token_file": "${HARNESS_HOME}/.api_token"
+  }
+}

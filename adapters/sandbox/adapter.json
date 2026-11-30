@@ -1,0 +1,23 @@
+{
+  "id": "sandbox",
+  "version": "1.0.0",
+  "kind": "python",
+  "entry": "adapter.py",
+  "provides": ["tools:sandbox"],
+  "description": "Build/test in isolation before anything touches real files. sandbox__run clones the source dir copy-on-write (APFS clonefile via cp -c; reflink/copy elsewhere) into a per-task workspace and runs the command under an engine: sandbox-exec profile on macOS (no network, writes only inside the task root), bubblewrap on Linux, or optional Tart VM / container engines. Diff, output and exit code go to state.sandboxes.<id> and artifacts/<timestamp-id>/. sandbox__promote copies the changes back to the real files and ALWAYS needs an approval in state (originals backed up first; refused if the real files changed since the snapshot).",
+  "subscribes": ["core.started", "tool_calls.*.status"],
+  "writes": ["mcp.sandbox", "tool_calls.*", "sandboxes.*"],
+  "config": {
+    "engine": "auto",
+    "engine_order": ["sandbox-exec", "bwrap", "tart", "container"],
+    "allowed_roots": ["${HOME}/code", "${HOME}/Documents", "${HOME}/Desktop", "${HARNESS_HOME}/sandbox-sources"],
+    "work_dir": "${HARNESS_HOME}/sandboxes",
+    "artifacts_dir": "${HARNESS_HOME}/artifacts",
+    "ignore": [".git", "node_modules", ".build", ".venv", "__pycache__", ".DS_Store", "DerivedData"],
+    "deny_read": ["${HOME}/.ssh", "${HOME}/.aws", "${HOME}/.gnupg", "${HOME}/Library/Keychains", "${HARNESS_HOME}/.env", "${HARNESS_HOME}/.api_token"],
+    "timeout_s": 900,
+    "max_patch_bytes": 400000,
+    "tart": {"base_vm": "${TART_BASE_VM:-}", "user": "admin"},
+    "container": {"runtime": "${CONTAINER_RUNTIME:-}", "image": "${SANDBOX_IMAGE:-python:3.12-slim}"}
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "step-timeline",
+  "version": "1.0.0",
+  "kind": "python",
+  "entry": "adapter.py",
+  "provides": ["steps"],
+  "description": "Ordered step timeline per task (like a tool-use step list): watches llm_calls, tool_calls, sandboxes and requests and keeps state.steps.<request_id> = [{seq, adapter, action, method, status pending|running|done|failed, started_at, ended_at, duration_ms, summary, ref}]. Other adapters need no changes; the Swift monitor renders it as a numbered live timeline.",
+  "subscribes": ["llm_calls.*.status", "llm_calls.*.step", "tool_calls.*.status", "sandboxes.*.status", "requests.*.status"],
+  "writes": ["steps.*"],
+  "config": {"summary_chars": 160}
+}

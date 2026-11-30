@@ -1,0 +1,8 @@
+{
+  "BUILD": "Outcome: build the requested thing. Inspect current state first. Find the closest working implementation before creating new infrastructure. Reproduce a known-working baseline, then add only the missing capability. Execute what is available. Verify the observable result. Return DONE only with evidence; otherwise FAILED or BLOCKED with the exact next action.",
+  "FIX": "Infer the fault from supplied evidence and current machine state. Search current known failures and working fixes before proposing changes. Choose the least destructive reversible action. Verify after every change. Stop on uncertainty that could cause damage and state the missing evidence.",
+  "AUTOMATE": "Identify the repeated manual transition. Find an existing automation primitive first. Implement the smallest reliable loop: trigger -> inspect state -> act -> verify -> record -> next action. Do not automate an unverified manual process.",
+  "LEARN / REPRODUCE": "Start from a real working implementation. Reproduce it exactly. Explain only the concept required for the current step. Require a visible success condition before advancing. Then change one thing and show what changed and why.",
+  "RESEARCH / FIND": "Translate the desired outcome into the industry terms silently. Search current implementations, primary documentation, issue trackers, and real failure reports. Return the best working path, what exists, what does not exist, and the evidence.",
+  "DECIDE NEXT": "Read goal + current state + evidence. Predict the highest-value next action. Prefer actions that unblock execution, reduce uncertainty, preserve reversibility, or produce income. Do not create work merely to create progress."
+}

@@ -1,0 +1,18 @@
+{
+  "id": "mcp-stdio",
+  "version": "1.0.0",
+  "kind": "python",
+  "entry": "adapter.py",
+  "provides": ["tools"],
+  "description": "Runs stdio MCP servers with the official MCP Python SDK: publishes their tool catalogue to state.mcp and executes tool_calls that are queued (auto-approved) or approved by Dain.",
+  "subscribes": ["core.started", "tick", "tool_calls.*.status"],
+  "writes": ["mcp.*", "tool_calls.*"],
+  "config": {
+    "check_every_s": 600,
+    "servers": {
+      "files": {"enabled": true, "command": "${HARNESS_HOME}/.venv/bin/python", "args": ["${HARNESS_HOME}/adapters/file-index/files_mcp_server.py"], "env": {"HARNESS_HOME": "${HARNESS_HOME}"}, "source": "bundled with the file-index adapter (read-only)"},
+      "honcho": {"enabled": false, "command": "npx", "args": ["-y", "mcp-remote", "https://mcp.honcho.dev", "--header", "Authorization:${AUTH_HEADER}", "--header", "X-Honcho-Workspace-ID:dain"], "env": {"AUTH_HEADER": "Bearer ${HONCHO_API_KEY}"}, "source": "inventory: /workspace/honcho-src/mcp (cloud; off = local-only)"},
+      "context-graph": {"enabled": false, "command": "${HOME}/context-graph/venv/bin/python", "args": ["${HOME}/context-graph/mcp_server.py"], "env": {}, "source": "inventory: /workspace/context-graph"}
+    }
+  }
+}
