@@ -7,15 +7,22 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/dist"; STAGE="$OUT/stage"; APP="$STAGE/Local Harness.app"
 rm -rf "$OUT"; mkdir -p "$STAGE"
 cd "$ROOT/LocalHarnessApp"
-# Universal binaries (arm64 + x86_64): runs on Apple-silicon and Intel Macs, minimum macOS 15.0 (set by Package.swift).
-ARCHS="--arch arm64 --arch x86_64"
-swift build -c release $ARCHS --product LocalHarness
-swift build -c release $ARCHS --product harness-cli
-swift build -c release $ARCHS --product goal-progress-adapter
-BIN="$(swift build -c release $ARCHS --show-bin-path)"
-for b in LocalHarness harness-cli goal-progress-adapter; do
-  info="$(lipo -info "$BIN/$b")"; echo "$info"
-  case "$info" in *x86_64*arm64*|*arm64*x86_64*) ;; *) echo "NOT UNIVERSAL: $b" >&2; exit 1;; esac
+# Universal binaries (arm64 + x86_64): runs on Apple-silicon and Intel Macs, minimum macOS 15.0.
+# Built per architecture with the native SwiftPM build system, then merged with lipo (the multi-arch --arch --arch mode
+# of SwiftPM 6.1 fails on swift-collections' language-mode settings).
+PRODUCTS="LocalHarness harness-cli goal-progress-adapter"
+for arch in arm64 x86_64; do
+  for p in $PRODUCTS; do
+    swift build -c release --triple "$arch-apple-macosx15.0" --scratch-path ".build-$arch" --product "$p"
+  done
+done
+BIN="$OUT/universal-bin"; mkdir -p "$BIN"
+for p in $PRODUCTS; do
+  lipo -create -output "$BIN/$p" \
+    "$(swift build -c release --triple arm64-apple-macosx15.0 --scratch-path .build-arm64 --show-bin-path)/$p" \
+    "$(swift build -c release --triple x86_64-apple-macosx15.0 --scratch-path .build-x86_64 --show-bin-path)/$p"
+  info="$(lipo -info "$BIN/$p")"; echo "$info"
+  case "$info" in *x86_64*arm64*|*arm64*x86_64*) ;; *) echo "NOT UNIVERSAL: $p" >&2; exit 1;; esac
 done
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/harness/bin"
