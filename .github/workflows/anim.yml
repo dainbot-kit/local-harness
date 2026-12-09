@@ -1,0 +1,30 @@
+name: Record animations (iteration)
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release whose DMG to film
+        default: v0.1.0
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch DMG
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release download "${{ inputs.release_tag }}" --pattern LocalHarness.dmg --dir "$RUNNER_TEMP/dl" --repo "$GITHUB_REPOSITORY"
+      - name: Record
+        run: packaging/record_animation.sh "$RUNNER_TEMP/dl/LocalHarness.dmg" "$PWD/anim-out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: LocalHarness-animations
+          path: |
+            anim-out/animations.mp4
+            anim-out/still-*
+            anim-out/probe.*
+            anim-out/diagnostics.txt
+            anim-out/drive.log
+            anim-out/frames/f0000*.jpg
