@@ -23,15 +23,62 @@ jobs:
           curl -s http://127.0.0.1:8767/api/state | head -c 400; echo
           kill $PID || true; sleep 2; pkill -f "lh-home/app.py" || true
           [ "$ok" = 1 ]
+      - name: Intel slice smoke test under Rosetta (best effort)
+        continue-on-error: true
+        run: |
+          sudo softwareupdate --install-rosetta --agree-to-license || true
+          arch -x86_64 sh -c 'echo "forced arch: $(uname -m)"'
+          pkill -f "app.py serve" || true; sleep 2
+          export HARNESS_HOME="$RUNNER_TEMP/lh-home-x86"
+          arch -x86_64 "dist/stage/Local Harness.app/Contents/MacOS/LocalHarness" & PID=$!
+          ok=0; for i in $(seq 1 60); do curl -fs http://127.0.0.1:8767/api/state >/dev/null && { ok=1; break; }; sleep 1; done
+          kill $PID || true; sleep 2; pkill -f "lh-home-x86/app.py" || true
+          echo "x86_64 slice launched backend: $ok"; [ "$ok" = 1 ]
+      - name: Verify universal binary (arm64 + x86_64) and deployment target
+        run: |
+          lipo -info "dist/stage/Local Harness.app/Contents/MacOS/LocalHarness" | tee lipo.txt
+          grep -q x86_64 lipo.txt && grep -q arm64 lipo.txt
+          for a in arm64 x86_64; do echo "$a:"; vtool -arch $a -show-build "dist/stage/Local Harness.app/Contents/MacOS/LocalHarness" | grep -E "minos|platform"; done
+          codesign -dv "dist/stage/Local Harness.app" 2>&1 | grep -E "Signature|Identifier"
       - uses: actions/upload-artifact@v4
         with:
           name: LocalHarness-dmg
           path: |
             dist/LocalHarness.dmg
             dist/LocalHarness.dmg.sha256
+  record:
+    needs: dmg
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: LocalHarness-dmg
+          path: dl
+      - name: Launch the app from the DMG, drive states, record the screen
+        run: packaging/record_animation.sh "$PWD/dl/LocalHarness.dmg" "$PWD/anim-out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: LocalHarness-animations
+          path: |
+            anim-out/animations.mp4
+            anim-out/still-*
+            anim-out/diagnostics.txt
+            anim-out/drive.log
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [dmg, record]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: LocalHarness-dmg, path: dl }
+      - uses: actions/download-artifact@v4
+        with: { name: LocalHarness-animations, path: anim }
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/LocalHarness.dmg dist/LocalHarness.dmg.sha256 --title "Local Harness $GITHUB_REF_NAME (macOS DMG)" --prerelease --notes "Ad-hoc signed, not notarised. First open: right-click the app, choose Open, or use System Settings, Privacy and Security, Open Anyway."
+          V="${GITHUB_REF_NAME#v}"
+          cp dl/LocalHarness.dmg "LocalHarness-$V.dmg"; (cd dl && sed "s/LocalHarness.dmg/LocalHarness-$V.dmg/" LocalHarness.dmg.sha256) > "LocalHarness-$V.dmg.sha256"
+          gh release create "$GITHUB_REF_NAME" "LocalHarness-$V.dmg" "LocalHarness-$V.dmg.sha256" anim/animations.mp4 --repo "$GITHUB_REPOSITORY" --title "Local Harness $GITHUB_REF_NAME (macOS DMG, universal)" --prerelease --notes "Universal (arm64 + x86_64), macOS 15+. Ad-hoc signed, not notarised. First open: right-click the app, choose Open, or use System Settings, Privacy and Security, Open Anyway. animations.mp4 is a screen recording of the app from a CI Mac."
