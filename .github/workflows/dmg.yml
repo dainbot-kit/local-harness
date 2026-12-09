@@ -1,0 +1,36 @@
+name: Build macOS DMG
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  dmg:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: swift --version && sw_vers
+      - name: Build app and DMG
+        run: packaging/make_dmg.sh "${GITHUB_REF_NAME#v}"
+      - name: Smoke test (app launches, copies harness, starts backend on 127.0.0.1)
+        run: |
+          export HARNESS_HOME="$RUNNER_TEMP/lh-home"
+          "dist/stage/Local Harness.app/Contents/MacOS/LocalHarness" & PID=$!
+          ok=0; for i in $(seq 1 40); do curl -fs http://127.0.0.1:8767/api/state >/dev/null && { ok=1; break; }; sleep 1; done
+          cat "$HARNESS_HOME/logs/app-bootstrap.log" || true; tail -n 40 "$HARNESS_HOME/logs/harness.log" || true
+          curl -s http://127.0.0.1:8767/api/state | head -c 400; echo
+          kill $PID || true; sleep 2; pkill -f "lh-home/app.py" || true
+          [ "$ok" = 1 ]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocalHarness-dmg
+          path: |
+            dist/LocalHarness.dmg
+            dist/LocalHarness.dmg.sha256
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/LocalHarness.dmg dist/LocalHarness.dmg.sha256 --title "Local Harness $GITHUB_REF_NAME (macOS DMG)" --notes "Ad-hoc signed (not notarised). First open: right-click the app > Open, or System Settings > Privacy & Security > Open Anyway." --prerelease
