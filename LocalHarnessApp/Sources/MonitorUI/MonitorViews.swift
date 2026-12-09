@@ -122,23 +122,33 @@ public struct MonitorRootView: View {
     @State private var showDetails = false
     public init(model: MonitorModel) { _model = State(initialValue: model) }
     public var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(spacing: 16) {
-                    StatusOrb(state: model.orb).padding(.top, 24)
-                    Text(model.reachable ? (model.state?.agent?.headline ?? "…") : "Can't reach Local Harness").font(.title3.weight(.medium)).multilineTextAlignment(.center)
-                    chips
-                    ForEach(model.state?.pendingApprovals ?? []) { a in
-                        ApprovalCard(approval: a, busy: model.deciding.contains(a.id)) { ok in Task { await model.decide(a, approve: ok) } }
-                    }
-                    if let st = model.state, let rid = st.focusRequestID, let steps = st.steps?[rid] {
-                        StepTimeline(steps: steps, title: "\(st.requests?[rid]?.goal ?? rid) · \(st.requests?[rid]?.status ?? "")")
-                    }
-                    LazyVStack(spacing: 8) { ForEach(model.timeline) { TimelineRow(event: $0).id($0.seq) } }
-                    if let e = model.lastError, !model.reachable { Text(e).font(.caption2).foregroundStyle(.secondary) }
-                }.padding()
+        VStack(spacing: 0) {
+            // Pinned header: the orb, headline and approval cards stay visible while the activity feed scrolls underneath.
+            VStack(spacing: 10) {
+                StatusOrb(state: model.orb).scaleEffect(0.78).frame(width: 112, height: 112).padding(.top, 14)
+                Text(model.reachable ? (model.state?.agent?.headline ?? "…") : "Can't reach Local Harness").font(.title3.weight(.medium)).multilineTextAlignment(.center).lineLimit(2)
+                    .animation(.easeInOut(duration: 0.35), value: model.state?.agent?.headline)
+                chips
+                ForEach(model.state?.pendingApprovals ?? []) { a in
+                    ApprovalCard(approval: a, busy: model.deciding.contains(a.id)) { ok in Task { await model.decide(a, approve: ok) } }
+                        .transition(.scale(scale: 0.92).combined(with: .opacity))
+                }
             }
-            .onChange(of: model.events.last?.seq) { _, s in if let s { withAnimation { proxy.scrollTo(s, anchor: .bottom) } } }
+            .padding(.horizontal).padding(.bottom, 8)
+            .animation(.spring(duration: 0.45), value: model.state?.pendingApprovals.count ?? 0)
+            Divider()
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 16) {
+                        if let st = model.state, let rid = st.focusRequestID, let steps = st.steps?[rid] {
+                            StepTimeline(steps: steps, title: "\(st.requests?[rid]?.goal ?? rid) · \(st.requests?[rid]?.status ?? "")")
+                        }
+                        LazyVStack(spacing: 8) { ForEach(model.timeline) { TimelineRow(event: $0).id($0.seq) } }
+                        if let e = model.lastError, !model.reachable { Text(e).font(.caption2).foregroundStyle(.secondary) }
+                    }.padding()
+                }
+                .onChange(of: model.events.last?.seq) { _, s in if let s { withAnimation { proxy.scrollTo(s, anchor: .bottom) } } }
+            }
         }
         .toolbar { Button { showDetails = true } label: { Image(systemName: "list.bullet.rectangle") } }
         .sheet(isPresented: $showDetails) { DetailsView(state: model.state).frame(minWidth: 420, minHeight: 480) }

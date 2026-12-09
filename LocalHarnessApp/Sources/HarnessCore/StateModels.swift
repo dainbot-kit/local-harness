@@ -130,6 +130,11 @@ public struct HarnessEvent: Codable, Sendable, Equatable, Identifiable {
     public var id: Int { seq }
     func s(_ k: String) -> String { data[k]?.string ?? "" }
     func clip(_ k: String) -> String { String(s(k).prefix(140)) }
+    /// Core adapter events carry the adapter id only inside paths ("adapters.<id>").
+    var adapterName: String {
+        let a = s("adapter"); if !a.isEmpty { return a }
+        return (data["paths"]?.array ?? []).compactMap { $0.string }.first { $0.hasPrefix("adapters.") }.map { String($0.dropFirst("adapters.".count)) } ?? ""
+    }
 
     /// Grok-Bot-style thread text for an event; nil = not shown in the timeline (model polls, per-step noise).
     public var timelineText: String? {
@@ -149,9 +154,9 @@ public struct HarnessEvent: Codable, Sendable, Equatable, Identifiable {
         case "approval.denied": return "You denied \(s("tool")) (\(actor))"
         case "index.ok": return "Indexed files: \(data["files_total"].map { $0.compact } ?? "?") total"
         case "index.error": return "File index failed"
-        case "adapter.loaded": return "Adapter loaded: \(s("adapter"))"
-        case "adapter.unloaded": return "Adapter unloaded: \(s("adapter"))"
-        case "adapter.error": return "Adapter error: \(s("adapter"))"
+        case "adapter.loaded": return "Adapter loaded: \(adapterName)"
+        case "adapter.unloaded": return "Adapter unloaded: \(adapterName)"
+        case "adapter.error": return "Adapter error: \(adapterName)"
         case "sandbox.finished": return "Sandbox \(s("sandbox_id")) finished (exit \(data["exit_code"].map { $0.compact } ?? "?"))"
         case "sandbox.promoted": return "Sandbox \(s("sandbox_id")) applied to your files"
         case "sandbox.conflict": return "Sandbox \(s("sandbox_id")) not applied: files changed since snapshot"

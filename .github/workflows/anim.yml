@@ -27,4 +27,3 @@ jobs:
             anim-out/probe.*
             anim-out/diagnostics.txt
             anim-out/drive.log
-            anim-out/frames/f0000*.jpg
