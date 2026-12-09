@@ -15,7 +15,10 @@ tok = open(os.path.join(H, ".api_token")).read().strip()
 
 def mutate(muts, ev):
     core.mutate("cli", muts, ev)
-def S(p, v): return {"op": "set", "path": p, "value": v}
+def S(p, v, **data):
+    m = {"op": "set", "path": p, "value": v}
+    if data: m["data"] = data
+    return m
 def M(p, v): return {"op": "merge", "path": p, "value": v}
 def log(m): print(f"[{time.strftime('%H:%M:%S')}] {m}", flush=True)
 def post(path):
@@ -36,18 +39,18 @@ at(8)
 for i, (tool, res) in enumerate([("files__list_dir", "12 entries"), ("files__read_file", "notes.txt (1.2 KB)"), ("files__search", "3 matches")]):
     tid = f"demo-t{i}"
     mutate([S(f"tool_calls.{tid}", {"id": tid, "request_id": "demo-1", "call_id": tid, "server": tool.split("__")[0], "tool": tool.split("__")[1], "arguments": {}, "status": "done",
-                                    "reason": "demo", "requested_at": now(), "decided_at": None, "decided_by": None, "result": res, "finished_at": now()})], "tool.done")
+                                    "reason": "demo", "requested_at": now(), "decided_at": None, "decided_by": None, "result": res, "finished_at": now()}, tool=tool, request_id="demo-1", result=res)], "tool.done")
     log(f"tool.done {tool}"); at(8 + 1.6 * (i + 1))
 at(14)
 tid = "demo-approve"
 mutate([S(f"tool_calls.{tid}", {"id": tid, "request_id": "demo-1", "call_id": tid, "server": "files", "tool": "delete_file", "arguments": {"path": "~/demo/old-draft.txt"}, "status": "needs_approval",
-                                "reason": "Demo: the agent wants to delete one file and asks first", "requested_at": now(), "decided_at": None, "decided_by": None, "result": None})],
+                                "reason": "Demo: the agent wants to delete one file and asks first", "requested_at": now(), "decided_at": None, "decided_by": None, "result": None}, tool="files__delete_file", arguments={"path": "~/demo/old-draft.txt"}, request_id="demo-1")],
        "approval.requested"); log("phase waiting: approval card shown")
 at(19)
 log("approve via HTTP API: %s" % post(f"/api/approvals/{tid}/approve"))
 at(21)
-mutate([M(f"tool_calls.{tid}", {"status": "done", "result": "deleted (demo)", "finished_at": now()})], "tool.done"); log("tool.done after approval")
-mutate([M("requests.demo-1", {"status": "DONE", "actual_result": "Demo finished", "updated_at": now()})], "request.finished"); log("phase idle again: request DONE")
+mutate([{"op": "merge", "path": f"tool_calls.{tid}", "value": {"status": "done", "result": "deleted (demo)", "finished_at": now()}, "data": {"tool": "files__delete_file", "result": "deleted (demo)", "request_id": "demo-1"}}], "tool.done"); log("tool.done after approval")
+mutate([{"op": "merge", "path": "requests.demo-1", "value": {"status": "DONE", "actual_result": "Demo finished", "updated_at": now()}, "data": {"status": "DONE", "request_id": "demo-1"}}], "request.finished"); log("phase idle again: request DONE")
 at(24)
 if "--no-kill" not in sys.argv:
     subprocess.run(["pkill", "-f", "app.py serve"]); log("phase offline: backend stopped")
